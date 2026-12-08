@@ -1,0 +1,46 @@
+name: HooshFilm Free Video Generator
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: 'متن ویدیو - مثلا: یک گربه نارنجی در خیابان‌های تهران قدم می‌زند'
+        required: true
+        default: 'یک گربه نارنجی در خیابان‌های تهران قدم می‌زند'
+      duration:
+        description: 'مدت ویدیو (ثانیه)'
+        required: false
+        default: '6'
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Install CogVideoX (Free Open Model)
+        run: |
+          pip install torch diffusers transformers accelerate imageio imageio-ffmpeg
+
+      - name: Generate Video with CogVideoX-2B (100% Free)
+        run: |
+          python generate.py --prompt "${{ github.event.inputs.prompt }}" --duration ${{ github.event.inputs.duration }}
+
+      - name: Upload Video to Repo
+        run: |
+          mkdir -p videos
+          ls -lh videos/
+          echo "Video generated ✅"
+
+      - name: Commit Video
+        run: |
+          git config user.name "HooshFilm Bot"
+          git config user.email "bot@hooshfilm.ir"
+          git add videos/
+          git commit -m "🎬 New free video: ${{ github.event.inputs.prompt }}" || echo "No changes"
+          git push
